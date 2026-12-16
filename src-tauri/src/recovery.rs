@@ -70,7 +70,7 @@ pub struct EngineStatus {
 }
 
 fn engine_exe_name() -> &'static str {
-    if cfg!(windows) { "photorec_win.exe" } else { "photorec" }
+    if cfg!(windows) { "salvora-engine.exe" } else { "photorec" }
 }
 
 /// Look for the engine next to the app (bundled resource), then on PATH.
@@ -211,7 +211,7 @@ pub fn start_recovery(app: AppHandle, state: State<RecoveryState>, req: Recovery
     if same_drive(&req.device, &req.dest) {
         return Err("Save the recovered files to a different drive. Writing to the same drive can overwrite the files you are trying to recover.".into());
     }
-    let engine = find_engine(&app).ok_or("Recovery engine (PhotoRec) not found. Reinstall Salvora.")?;
+    let engine = find_engine(&app).ok_or("Recovery engine not found. Please reinstall Salvora.")?;
     let json_ok = supports_json(&engine_version(&engine));
 
     let dest = PathBuf::from(&req.dest);

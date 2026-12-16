@@ -1,9 +1,9 @@
 [package]
 name = "salvora"
 version = "0.1.0"
-description = "Salvora - data recovery and file integrity monitoring (powered by PhotoRec)"
+description = "Salvora - data recovery and file integrity monitoring "
 authors = ["Siddique"]
-license = "GPL-2.0-or-later"
+license-file = "../LICENSE"
 edition = "2021"
 
 [lib]

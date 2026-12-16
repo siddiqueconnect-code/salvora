@@ -27,19 +27,19 @@
 |---|---|
 | Front end | HTML, CSS, JavaScript (`ui/`) |
 | Desktop shell + backend | [Tauri 2](https://tauri.app) and Rust (`src-tauri/`) |
-| Recovery engine | [PhotoRec](https://www.cgsecurity.org/wiki/PhotoRec) by CGSecurity, run in its non-interactive `/cmd` mode |
+| Recovery engine | Bundled engine (`engine/salvora-engine.exe`, see third-party notices), run in non-interactive `/cmd` mode |
 | FIM | Rust: `walkdir`, `sha2`, `notify` |
 
-`src-tauri/src/recovery.rs` turns the user's choices into a PhotoRec command such as
-`photorec_win.exe /log /d <out> /cmd \\.\E: options,keep_corrupted_file_no,paranoid,fileopt,everything,disable,jpg,enable,freespace,search`
-and watches the output folder (plus the JSON progress log on PhotoRec 7.3+) to update the UI.
+`src-tauri/src/recovery.rs` turns the user's choices into an engine command such as
+`salvora-engine.exe /log /d <out> /cmd \\.\E: options,keep_corrupted_file_no,paranoid,fileopt,everything,disable,jpg,enable,freespace,search`
+and watches the output folder (plus the JSON progress log on engine 7.3+) to update the UI.
 
 ## Build (Windows)
 
 Requirements: [Rust](https://rustup.rs), [Node.js 20+](https://nodejs.org), WebView2 (already in Windows 10/11).
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File scripts\fetch-engine.ps1   # downloads PhotoRec into .\engine
+powershell -ExecutionPolicy Bypass -File scripts\fetch-engine.ps1   # downloads the engine into .\engine
 npm install
 npx tauri dev      # run in development (start the terminal as Administrator)
 npx tauri build    # installer in src-tauri\target\release\bundle\
@@ -55,9 +55,7 @@ Linux development: install `testdisk` (`sudo apt install testdisk`) and the [Tau
 
 Open `ui/index.html` in a browser. A mock backend fills in sample drives and results.
 
-## License and credits
+## License
 
-Salvora is free software under the **GNU General Public License v2 or later** (see `LICENSE`).
-The recovery engine is **PhotoRec**, Copyright © Christophe Grenier, CGSecurity, also GPL-2.0-or-later.
-Salvora is not affiliated with or endorsed by CGSecurity. "PhotoRec" and "TestDisk" are names of
-CGSecurity's projects and are used here only to credit the engine. See `CREDITS.md`.
+Salvora (UI, backend and FIM module) is proprietary: see `LICENSE`.
+The bundled recovery engine is a separate GPL program; see `THIRD-PARTY-NOTICES.md` for what that requires.

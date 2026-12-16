@@ -25,7 +25,7 @@
   ];
   const mock = {
     app_info: () => ({ name: "Salvora", version: "0.1.0", os: "preview" }),
-    engine_status: () => ({ found: true, version: "PhotoRec 7.3 (preview)", json_progress: true }),
+    engine_status: () => ({ found: true, version: "preview", json_progress: true }),
     list_sources: () => [
       { device: "\\\\.\\C:", label: "Windows (C:)", kind: "volume", file_system: "NTFS", total_bytes: 476 * GB, free_bytes: 120 * GB, removable: false, media: "ssd" },
       { device: "\\\\.\\D:", label: "Data (D:)", kind: "volume", file_system: "NTFS", total_bytes: 931 * GB, free_bytes: 400 * GB, removable: false, media: "hdd" },

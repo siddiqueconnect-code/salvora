@@ -1,10 +1,6 @@
 // Salvora - data recovery and file integrity monitoring.
-// Copyright (C) 2026 Salvora contributors.
-// Recovery engine: PhotoRec, Copyright (C) Christophe Grenier <grenier@cgsecurity.org>.
-//
-// This program is free software; you can redistribute it and/or modify it under
-// the terms of the GNU General Public License as published by the Free Software
-// Foundation; either version 2 of the License, or (at your option) any later version.
+// Copyright (C) 2026 Salvora. All rights reserved.
+// The bundled recovery engine is a separate program; see THIRD-PARTY-NOTICES.md.
 
 mod disks;
 mod fim;
@@ -18,7 +14,7 @@ fn app_info() -> serde_json::Value {
         "name": "Salvora",
         "version": env!("CARGO_PKG_VERSION"),
         "os": std::env::consts::OS,
-        "license": "GPL-2.0-or-later",
+        "license": "Proprietary",
     })
 }
 

@@ -34,7 +34,7 @@ $$(".nav-item").forEach((b) => b.addEventListener("click", () => {
   $("#aboutVersion").textContent = "v" + info.version;
   const eng = await B.invoke("engine_status");
   $("#engineInfo").innerHTML = eng.found
-    ? `<span class="dot ok"></span>Engine ready<br><small>${esc(eng.version || "PhotoRec")}</small>`
+    ? `<span class="dot ok"></span>Recovery engine ready`
     : `<span class="dot bad"></span>Recovery engine missing`;
 })();
 

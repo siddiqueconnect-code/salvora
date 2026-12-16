@@ -26,7 +26,7 @@
     "active": true,
     "targets": ["nsis", "msi"],
     "publisher": "Salvora",
-    "copyright": "Salvora (GPL-2.0-or-later). Recovery engine: PhotoRec (c) Christophe Grenier, CGSecurity.",
+    "copyright": "© 2026 Salvora. All rights reserved.",
     "category": "Utility",
     "shortDescription": "Recover lost files and monitor file integrity",
     "licenseFile": "../LICENSE",

@@ -1,4 +1,4 @@
-// File categories shown in the UI, mapped to PhotoRec engine format keys.
+// File categories shown in the UI, mapped to recovery engine format keys.
 // Several keys cover more than one extension:
 //   mov  -> mov, mp4, m4v, 3gp, heic     riff -> avi, wav
 //   doc  -> doc, xls, ppt (old Office)    zip  -> docx, xlsx, pptx, odt, zip

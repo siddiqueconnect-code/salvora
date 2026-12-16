@@ -1,4 +1,4 @@
-# Downloads the PhotoRec recovery engine (Windows build) into ./engine
+# Downloads the recovery engine (PhotoRec, GPL) (Windows build) into ./engine
 # Usage:  powershell -ExecutionPolicy Bypass -File scripts/fetch-engine.ps1 [-Version 7.2]
 param([string]$Version = "7.2")
 $ErrorActionPreference = "Stop"
@@ -19,11 +19,11 @@ if (-not $exe) { throw "photorec_win.exe not found in the archive" }
 $src = $exe.Directory.FullName
 
 # Engine + the DLLs it needs. QPhotoRec/TestDisk GUIs are not shipped.
-Copy-Item "$src\photorec_win.exe" $engine -Force
+Copy-Item "$src\photorec_win.exe" "$engine\salvora-engine.exe" -Force
 Get-ChildItem $src -Filter "*.dll" | Copy-Item -Destination $engine -Force
-foreach ($doc in "COPYING", "COPYING.txt", "AUTHORS", "AUTHORS.txt", "README", "README.txt") {
-  if (Test-Path "$src\$doc") { Copy-Item "$src\$doc" "$engine\PHOTOREC-$doc" -Force }
+foreach ($doc in "COPYING", "COPYING.txt", "AUTHORS", "AUTHORS.txt") {
+  if (Test-Path "$src\$doc") { Copy-Item "$src\$doc" "$engine\ENGINE-$doc" -Force }
 }
-"PhotoRec $Version by Christophe Grenier (CGSecurity), GPL-2.0-or-later.`nSource: https://www.cgsecurity.org/testdisk-$Version.tar.bz2" |
-  Set-Content "$engine\PHOTOREC-SOURCE.txt"
+Copy-Item "$root\third-party\GPL-2.0.txt" "$engine\GPL-2.0.txt" -Force
+Copy-Item "$root\THIRD-PARTY-NOTICES.md" "$engine\THIRD-PARTY-NOTICES.txt" -Force
 Write-Host "Engine ready in $engine"
