@@ -105,6 +105,12 @@ fn hidden_command(exe: &Path) -> Command {
         use std::os::windows::process::CommandExt;
         const CREATE_NO_WINDOW: u32 = 0x0800_0000;
         cmd.creation_flags(CREATE_NO_WINDOW);
+        // The engine's console UI needs a terminal type; its terminfo files
+        // ship next to it in the engine folder.
+        cmd.env("TERM", "cygwin");
+        if let Some(dir) = exe.parent() {
+            cmd.env("TERMINFO_DIRS", dir);
+        }
     }
     cmd
 }

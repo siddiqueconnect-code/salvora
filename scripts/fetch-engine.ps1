@@ -18,9 +18,13 @@ $exe = Get-ChildItem "$tmp\x" -Recurse -Filter "photorec_win.exe" | Select-Objec
 if (-not $exe) { throw "photorec_win.exe not found in the archive" }
 $src = $exe.Directory.FullName
 
-# Engine + the DLLs it needs. QPhotoRec/TestDisk GUIs are not shipped.
+# Everything the engine needs (DLLs, terminfo database ...). Other programs of
+# the package (TestDisk, QPhotoRec, fidentify) and their Qt files are left out.
+Get-ChildItem $src -Recurse | ForEach-Object { Write-Host ("  pkg: " + $_.FullName.Substring($src.Length)) }
+Get-ChildItem $src | Where-Object {
+  $_.Name -notmatch '^(testdisk|qphotorec|fidentify|photorec)_win\.exe$' -and $_.Name -notmatch '^Qt|^qt|^platforms$|^imageformats$|\.html$|^(COPYING|AUTHORS|README|NEWS|ChangeLog|THANKS|INFO|VERSION)'
+} | Copy-Item -Destination $engine -Recurse -Force
 Copy-Item "$src\photorec_win.exe" "$engine\salvora-engine.exe" -Force
-Get-ChildItem $src -Filter "*.dll" | Copy-Item -Destination $engine -Force
 foreach ($doc in "COPYING", "COPYING.txt", "AUTHORS", "AUTHORS.txt") {
   if (Test-Path "$src\$doc") { Copy-Item "$src\$doc" "$engine\ENGINE-$doc" -Force }
 }

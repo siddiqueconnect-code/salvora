@@ -37,7 +37,7 @@ jobs:
         run: ./scripts/fetch-engine.ps1 -Version 7.2
       - name: List engine files
         shell: pwsh
-        run: Get-ChildItem engine | ForEach-Object { Write-Output "::notice title=engine files::$($_.Name) $($_.Length)" }
+        run: Get-ChildItem engine -Recurse -Depth 1 | ForEach-Object { Write-Output "::notice title=engine files::$($_.FullName.Substring((Resolve-Path engine).Path.Length)) $($_.Length)" }
       - name: Recover deleted photos from a virtual USB disk
         shell: pwsh
         run: ./scripts/e2e-engine.ps1 -Fs ${{ matrix.fs }}
