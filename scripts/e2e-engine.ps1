@@ -41,17 +41,28 @@ Replug
 Write-Host "Deleted. Remaining: $((Get-ChildItem "${Letter}:\").Count)"
 
 $disk = (Get-Partition -DriveLetter $Letter | Get-Disk).Number
+# Diagnostic: are the deleted photos' bytes still on the disk at all?
+try {
+  $fsr = New-Object System.IO.FileStream("\\.\PhysicalDrive$disk", [System.IO.FileMode]::Open, [System.IO.FileAccess]::Read, [System.IO.FileShare]::ReadWrite)
+  $buf = New-Object byte[] (64MB); $n = 0
+  while ($n -lt $buf.Length) { $r = $fsr.Read($buf, $n, 1MB); if ($r -le 0) { break }; $n += $r }
+  $fsr.Close()
+  $txt = [System.Text.Encoding]::ASCII.GetString($buf, 0, $n)
+  $jfif = ([regex]::Matches($txt, "JFIF")).Count; $webp = ([regex]::Matches($txt, "WEBPVP8")).Count
+  Write-Output "::warning title=engine e2e::raw disk after delete: read=$n JFIF=$jfif WEBP=$webp"
+} catch { Write-Output "::warning title=engine e2e::raw read failed: $_" }
 $script = "options,keep_corrupted_file_no,paranoid,fileopt,everything,disable,jpg,enable,riff,enable,freespace,search"
 $part = (Get-Partition -DriveLetter $Letter).PartitionNumber
 # Same as the app: drive letter -> physical disk + partition number
 $devices = @("\\.\PhysicalDrive$disk|$part,", "\\.\PhysicalDrive$disk|")
+$wholeScript = $script -replace "freespace", "wholespace"
 $results = @()
 foreach ($entry in $devices) {
   $dev, $prefix = $entry.Split("|")
   $name = ($entry -replace '[\\\.:/|,]', '')
   $out = "$work\out-$name"
   New-Item -ItemType Directory -Force $out | Out-Null
-  $p = Start-Process -FilePath $engine -ArgumentList @("/log", "/logname", "$out\engine.log", "/d", "$out\recup_dir", "/cmd", $dev, "$prefix$script") `
+  $p = Start-Process -FilePath $engine -ArgumentList @("/log", "/logname", "$out\engine.log", "/d", "$out\recup_dir", "/cmd", $dev, $(if ($prefix) { "$prefix$script" } else { $wholeScript })) `
        -WorkingDirectory $out -NoNewWindow -PassThru -Wait -RedirectStandardOutput "$out\stdout.txt" -RedirectStandardError "$out\stderr.txt"
   $files = @(Get-ChildItem $out -Recurse -File | Where-Object { $_.Directory.Name -like "recup_dir*" -and $_.Name -ne "report.xml" })
   $line = "fs=$Fs device=$dev partition=[$prefix] exit=$($p.ExitCode) recovered=$($files.Count) [$($files.Name -join ', ')]"
