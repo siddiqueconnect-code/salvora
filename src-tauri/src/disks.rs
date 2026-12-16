@@ -171,3 +171,59 @@ fn physical_disks() -> Vec<Source> {
 fn physical_disks() -> Vec<Source> {
     Vec::new()
 }
+
+/// The engine cannot read a volume through its drive letter (`\\.\E:`) on
+/// Windows, but it reads the physical disk fine. This maps a drive letter to
+/// the physical disk and the partition number the volume lives on.
+/// Returns (`\\.\PhysicalDriveN`, partition number; 0 = disk has no partition table).
+#[cfg(windows)]
+pub fn volume_to_physical(device: &str) -> Option<(String, u32)> {
+    use std::ffi::OsStr;
+    use std::os::windows::ffi::OsStrExt;
+    use windows_sys::Win32::Foundation::{CloseHandle, INVALID_HANDLE_VALUE};
+    use windows_sys::Win32::Storage::FileSystem::{CreateFileW, FILE_SHARE_READ, FILE_SHARE_WRITE, OPEN_EXISTING};
+    use windows_sys::Win32::System::Ioctl::{IOCTL_STORAGE_GET_DEVICE_NUMBER, STORAGE_DEVICE_NUMBER};
+    use windows_sys::Win32::System::IO::DeviceIoControl;
+
+    let rest = device.strip_prefix(r"\\.\")?;
+    if rest.len() != 2 || !rest.ends_with(':') {
+        return None;
+    }
+    let wide: Vec<u16> = OsStr::new(device).encode_wide().chain(std::iter::once(0)).collect();
+    unsafe {
+        let h = CreateFileW(
+            wide.as_ptr(),
+            0,
+            FILE_SHARE_READ | FILE_SHARE_WRITE,
+            std::ptr::null(),
+            OPEN_EXISTING,
+            0,
+            std::ptr::null_mut(),
+        );
+        if h == INVALID_HANDLE_VALUE {
+            return None;
+        }
+        let mut num: STORAGE_DEVICE_NUMBER = std::mem::zeroed();
+        let mut returned = 0u32;
+        let ok = DeviceIoControl(
+            h,
+            IOCTL_STORAGE_GET_DEVICE_NUMBER,
+            std::ptr::null(),
+            0,
+            &mut num as *mut _ as *mut _,
+            std::mem::size_of::<STORAGE_DEVICE_NUMBER>() as u32,
+            &mut returned,
+            std::ptr::null_mut(),
+        );
+        CloseHandle(h);
+        if ok == 0 {
+            return None;
+        }
+        Some((format!(r"\\.\PhysicalDrive{}", num.DeviceNumber), num.PartitionNumber))
+    }
+}
+
+#[cfg(not(windows))]
+pub fn volume_to_physical(_device: &str) -> Option<(String, u32)> {
+    None
+}

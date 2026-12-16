@@ -21,23 +21,26 @@ assign letter=$Letter
 diskpart /s "$work\dp.txt" | Out-Null
 Start-Sleep 3
 Copy-Item "$root\tests\fixtures\*" "${Letter}:\"
+Write-VolumeCache -DriveLetter $Letter
 Write-Host "Copied:"; Get-ChildItem "${Letter}:\" | ForEach-Object { Write-Host "  $($_.Name)" }
 Remove-Item "${Letter}:\*" -Force
 Write-Host "Deleted. Remaining: $((Get-ChildItem "${Letter}:\").Count)"
 
 $disk = (Get-Partition -DriveLetter $Letter | Get-Disk).Number
 $script = "options,keep_corrupted_file_no,paranoid,fileopt,everything,disable,jpg,enable,riff,enable,freespace,search"
-$sd = "/dev/sd" + [char](97 + $disk)
-$devices = @("\\.\${Letter}:", "\\.\PhysicalDrive$disk", $sd, "${sd}1")
+$part = (Get-Partition -DriveLetter $Letter).PartitionNumber
+# Same as the app: drive letter -> physical disk + partition number
+$devices = @("\\.\PhysicalDrive$disk|$part,", "\\.\PhysicalDrive$disk|")
 $results = @()
-foreach ($dev in $devices) {
-  $name = ($dev -replace '[\\\.:/]', '')
+foreach ($entry in $devices) {
+  $dev, $prefix = $entry.Split("|")
+  $name = ($entry -replace '[\\\.:/|,]', '')
   $out = "$work\out-$name"
   New-Item -ItemType Directory -Force $out | Out-Null
-  $p = Start-Process -FilePath $engine -ArgumentList @("/log", "/logname", "$out\engine.log", "/d", "$out\recup_dir", "/cmd", $dev, $script) `
+  $p = Start-Process -FilePath $engine -ArgumentList @("/log", "/logname", "$out\engine.log", "/d", "$out\recup_dir", "/cmd", $dev, "$prefix$script") `
        -WorkingDirectory $out -NoNewWindow -PassThru -Wait -RedirectStandardOutput "$out\stdout.txt" -RedirectStandardError "$out\stderr.txt"
   $files = @(Get-ChildItem $out -Recurse -File | Where-Object { $_.Directory.Name -like "recup_dir*" -and $_.Name -ne "report.xml" })
-  $line = "fs=$Fs device=$dev exit=$($p.ExitCode) recovered=$($files.Count) [$($files.Name -join ', ')]"
+  $line = "fs=$Fs device=$dev partition=[$prefix] exit=$($p.ExitCode) recovered=$($files.Count) [$($files.Name -join ', ')]"
   Write-Host $line
   Write-Output "::warning title=engine e2e::$line"
   if (Test-Path "$out\engine.log") { Write-Output "::warning title=engine log $dev::$((Get-Content "$out\engine.log" | Select-String -NotMatch '^\s*$' | Select-Object -Last 25) -join ' | ')" }
@@ -46,4 +49,4 @@ foreach ($dev in $devices) {
 }
 "select vdisk file=$vhd`ndetach vdisk" | Set-Content "$work\dp2.txt" -Encoding ascii
 diskpart /s "$work\dp2.txt" | Out-Null
-if (($results | Measure-Object -Maximum).Maximum -lt 2) { Write-Output "::error::engine recovered fewer than 2 files on $Fs"; exit 1 }
+if ($results[0] -lt 2) { Write-Output "::error::engine recovered fewer than 2 files on $Fs"; exit 1 }

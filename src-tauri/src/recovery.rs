@@ -202,7 +202,7 @@ fn same_drive(device: &str, dest: &str) -> bool {
 }
 
 #[tauri::command]
-pub fn start_recovery(app: AppHandle, state: State<RecoveryState>, req: RecoveryRequest) -> Result<(), String> {
+pub fn start_recovery(app: AppHandle, state: State<RecoveryState>, mut req: RecoveryRequest) -> Result<(), String> {
     {
         let guard = state.job.lock().unwrap();
         if let Some(job) = guard.as_ref() {
@@ -216,6 +216,14 @@ pub fn start_recovery(app: AppHandle, state: State<RecoveryState>, req: Recovery
     }
     if same_drive(&req.device, &req.dest) {
         return Err("Save the recovered files to a different drive. Writing to the same drive can overwrite the files you are trying to recover.".into());
+    }
+    // Drive letters are scanned through their physical disk + partition.
+    let shown_device = req.device.clone();
+    if let Some((disk, part)) = crate::disks::volume_to_physical(&req.device) {
+        req.device = disk;
+        if part > 0 {
+            req.partition = Some(part);
+        }
     }
     let engine = find_engine(&app).ok_or("Recovery engine not found. Please reinstall Salvora.")?;
     let json_ok = supports_json(&engine_version(&engine));
@@ -261,7 +269,7 @@ pub fn start_recovery(app: AppHandle, state: State<RecoveryState>, req: Recovery
         stop_requested: Mutex::new(false),
         progress: Mutex::new(Progress {
             running: true,
-            device: req.device.clone(),
+            device: shown_device,
             dest: session_dir.to_string_lossy().to_string(),
             ..Default::default()
         }),
