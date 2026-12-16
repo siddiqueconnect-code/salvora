@@ -54,7 +54,8 @@ try {
 $script = "options,keep_corrupted_file_no,paranoid,fileopt,everything,disable,jpg,enable,riff,enable,freespace,search"
 $part = (Get-Partition -DriveLetter $Letter).PartitionNumber
 # Same as the app: drive letter -> physical disk + partition number
-$devices = @("\\.\PhysicalDrive$disk|$part,", "\\.\PhysicalDrive$disk|")
+# App logic: partition number, free space only on NTFS, whole space otherwise
+$devices = @("\\.\PhysicalDrive$disk|$part,")
 $wholeScript = $script -replace "freespace", "wholespace"
 $results = @()
 foreach ($entry in $devices) {
@@ -62,7 +63,7 @@ foreach ($entry in $devices) {
   $name = ($entry -replace '[\\\.:/|,]', '')
   $out = "$work\out-$name"
   New-Item -ItemType Directory -Force $out | Out-Null
-  $p = Start-Process -FilePath $engine -ArgumentList @("/log", "/logname", "$out\engine.log", "/d", "$out\recup_dir", "/cmd", $dev, $(if ($prefix) { "$prefix$script" } else { $wholeScript })) `
+  $p = Start-Process -FilePath $engine -ArgumentList @("/log", "/logname", "$out\engine.log", "/d", "$out\recup_dir", "/cmd", $dev, $(if ($Fs -eq "ntfs") { "$prefix$script" } else { "$prefix$wholeScript" })) `
        -WorkingDirectory $out -NoNewWindow -PassThru -Wait -RedirectStandardOutput "$out\stdout.txt" -RedirectStandardError "$out\stderr.txt"
   $files = @(Get-ChildItem $out -Recurse -File | Where-Object { $_.Directory.Name -like "recup_dir*" -and $_.Name -ne "report.xml" })
   $line = "fs=$Fs device=$dev partition=[$prefix] exit=$($p.ExitCode) recovered=$($files.Count) [$($files.Name -join ', ')]"

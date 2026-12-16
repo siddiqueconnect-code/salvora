@@ -59,6 +59,9 @@ pub struct RecoveryRequest {
     pub deep_scan: bool,
     /// Optional partition number on a physical disk.
     pub partition: Option<u32>,
+    /// File system of the chosen volume, if known (NTFS, FAT32, exFAT ...).
+    #[serde(default)]
+    pub file_system: Option<String>,
 }
 
 #[derive(Serialize)]
@@ -216,6 +219,12 @@ pub fn start_recovery(app: AppHandle, state: State<RecoveryState>, mut req: Reco
     }
     if same_drive(&req.device, &req.dest) {
         return Err("Save the recovered files to a different drive. Writing to the same drive can overwrite the files you are trying to recover.".into());
+    }
+    // The engine's free-space mode misses deleted files on FAT32/exFAT (most
+    // USB drives and memory cards), so only NTFS uses it.
+    let is_ntfs = req.file_system.as_deref().map(|f| f.eq_ignore_ascii_case("ntfs")).unwrap_or(false);
+    if req.free_space_only && !is_ntfs {
+        req.free_space_only = false;
     }
     // Drive letters are scanned through their physical disk + partition.
     let shown_device = req.device.clone();
@@ -439,6 +448,7 @@ mod tests {
             keep_corrupted: false,
             deep_scan: false,
             partition: None,
+            file_system: None,
         }
     }
 

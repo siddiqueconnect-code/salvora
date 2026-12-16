@@ -150,6 +150,7 @@ $("#nextBtn").onclick = async () => {
     keep_corrupted: $("#keepCorrupt").checked,
     deep_scan: $("#deepScan").checked,
     partition: null,
+    file_system: state.source.file_system || null,
   };
   try {
     resetScanView();
