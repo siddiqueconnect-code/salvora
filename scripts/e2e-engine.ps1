@@ -24,6 +24,9 @@ Copy-Item "$root\tests\fixtures\*" "${Letter}:\"
 Write-VolumeCache -DriveLetter $Letter
 Write-Host "Copied:"; Get-ChildItem "${Letter}:\" | ForEach-Object { Write-Host "  $($_.Name)" }
 Remove-Item "${Letter}:\*" -Force
+# Make sure Windows has written the deletion to the disk before scanning
+Write-VolumeCache -DriveLetter $Letter
+Start-Sleep 5
 Write-Host "Deleted. Remaining: $((Get-ChildItem "${Letter}:\").Count)"
 
 $disk = (Get-Partition -DriveLetter $Letter | Get-Disk).Number
