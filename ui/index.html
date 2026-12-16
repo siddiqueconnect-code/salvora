@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Salvora</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <aside class="sidebar">
+    <div class="brand">
+      <img src="assets/logo.svg" alt="" />
+      <div>
+        <div class="brand-name">Salvora</div>
+        <div class="brand-tag">Recover · Protect</div>
+      </div>
+    </div>
+    <nav>
+      <button class="nav-item active" data-view="recover"><span class="ico">⟲</span>Recover files</button>
+      <button class="nav-item" data-view="fim"><span class="ico">⛨</span>Integrity monitor<span id="alertBadge" class="badge hidden">0</span></button>
+      <button class="nav-item" data-view="about"><span class="ico">ⓘ</span>About</button>
+    </nav>
+    <div class="sidebar-foot" id="engineInfo">Checking engine…</div>
+  </aside>
+
+  <main>
+    <!-- ================= RECOVER ================= -->
+    <section id="view-recover" class="view active">
+      <header class="view-head">
+        <div>
+          <h1>Recover lost files</h1>
+          <p class="muted">Deleted, formatted or corrupted. Works with SSD, HDD, USB drives and memory cards.</p>
+        </div>
+        <ol class="steps" id="steps">
+          <li class="active">Drive</li><li>File types</li><li>Save to</li><li>Scan</li>
+        </ol>
+      </header>
+
+      <!-- Step 1 -->
+      <div class="step-panel active" data-step="1">
+        <div class="row-between">
+          <h2>1. Choose the drive to scan</h2>
+          <div class="row">
+            <label class="toggle"><input type="checkbox" id="showPhysical" /> Show physical disks</label>
+            <button class="btn ghost" id="refreshDrives">Refresh</button>
+            <button class="btn ghost" id="pickImage">Open disk image…</button>
+          </div>
+        </div>
+        <div id="driveGrid" class="grid"></div>
+        <p class="hint">Tip: if a drive was formatted or its partition was deleted, turn on <b>Show physical disks</b> and pick the whole disk.</p>
+      </div>
+
+      <!-- Step 2 -->
+      <div class="step-panel" data-step="2">
+        <h2>2. What do you want to get back?</h2>
+        <div id="typeGrid" class="grid types"></div>
+        <details class="advanced">
+          <summary>Pick exact formats</summary>
+          <div id="extList" class="chips"></div>
+        </details>
+      </div>
+
+      <!-- Step 3 -->
+      <div class="step-panel" data-step="3">
+        <h2>3. Where should recovered files be saved?</h2>
+        <div class="card">
+          <div class="row">
+            <input id="destPath" class="input" placeholder="Choose a folder on a different drive" readonly />
+            <button class="btn" id="pickDest">Browse…</button>
+          </div>
+          <p class="warn" id="destWarn" hidden></p>
+          <div class="options">
+            <label class="opt"><input type="radio" name="space" value="free" checked />
+              <div><b>Quick: free space only</b><span>Finds deleted files. Faster.</span></div></label>
+            <label class="opt"><input type="radio" name="space" value="whole" />
+              <div><b>Full: whole drive</b><span>Use after formatting or when the drive is corrupted.</span></div></label>
+            <label class="opt check"><input type="checkbox" id="deepScan" />
+              <div><b>Deep scan</b><span>Slower, rebuilds fragmented files (brute force).</span></div></label>
+            <label class="opt check"><input type="checkbox" id="keepCorrupt" />
+              <div><b>Keep partly damaged files</b><span>Useful for videos and large documents.</span></div></label>
+          </div>
+        </div>
+        <div class="summary" id="summary"></div>
+      </div>
+
+      <!-- Step 4 -->
+      <div class="step-panel" data-step="4">
+        <div class="scan-head">
+          <div class="ring" id="ring"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="52" class="track"/><circle cx="60" cy="60" r="52" class="bar" id="ringBar"/></svg><div class="ring-text" id="ringText">0%</div></div>
+          <div class="scan-stats">
+            <h2 id="scanTitle">Scanning…</h2>
+            <div class="stats">
+              <div><span class="k">Files found</span><span class="v" id="stFiles">0</span></div>
+              <div><span class="k">Recovered size</span><span class="v" id="stSize">0 B</span></div>
+              <div><span class="k">Elapsed</span><span class="v" id="stTime">0s</span></div>
+              <div><span class="k">Time left</span><span class="v" id="stEta">–</span></div>
+            </div>
+            <div class="row">
+              <button class="btn danger" id="stopBtn">Stop</button>
+              <button class="btn" id="openOut" disabled>Open recovered files</button>
+              <button class="btn ghost" id="newScan" hidden>New scan</button>
+            </div>
+            <p class="warn" id="scanError" hidden></p>
+          </div>
+        </div>
+        <div class="two-col">
+          <div class="card"><h3>By type</h3><div id="byType" class="bytype"></div></div>
+          <div class="card"><h3>Latest files</h3><ul id="recent" class="recent"></ul></div>
+        </div>
+      </div>
+
+      <footer class="wizard-nav">
+        <button class="btn ghost" id="backBtn" disabled>Back</button>
+        <button class="btn primary" id="nextBtn" disabled>Next</button>
+      </footer>
+    </section>
+
+    <!-- ================= FIM ================= -->
+    <section id="view-fim" class="view">
+      <header class="view-head">
+        <div>
+          <h1>File integrity monitor</h1>
+          <p class="muted">Take a fingerprint (SHA-256) of important folders, then see exactly which files were added, changed or deleted.</p>
+        </div>
+        <button class="btn primary" id="newBaselineBtn">+ New baseline</button>
+      </header>
+
+      <div class="card hidden" id="newBaselineCard">
+        <h3>New baseline</h3>
+        <input id="blName" class="input" placeholder="Name, e.g. Office documents" />
+        <div class="row"><button class="btn ghost" id="blAddFolder">Add folder…</button><span class="muted" id="blFolders">No folders yet</span></div>
+        <input id="blExclude" class="input" placeholder="Skip paths containing (comma separated), e.g. node_modules, .tmp" />
+        <div class="row"><button class="btn primary" id="blCreate">Create baseline</button><button class="btn ghost" id="blCancel">Cancel</button><span class="muted" id="blProgress"></span></div>
+      </div>
+
+      <div id="baselineList" class="baselines"></div>
+
+      <div class="card" id="reportCard" hidden>
+        <div class="row-between">
+          <h3 id="reportTitle">Scan report</h3>
+          <div class="row">
+            <button class="btn ghost" id="exportCsv">Export CSV</button>
+            <button class="btn" id="acceptChanges">Accept changes as new baseline</button>
+          </div>
+        </div>
+        <div class="pills" id="reportPills"></div>
+        <table class="table"><thead><tr><th>Change</th><th>File</th><th>Old hash</th><th>New hash</th></tr></thead><tbody id="reportRows"></tbody></table>
+      </div>
+
+      <div class="card">
+        <div class="row-between"><h3>Live alerts</h3><button class="btn ghost" id="clearAlerts">Clear</button></div>
+        <ul id="alerts" class="alerts"><li class="muted">Start watching a baseline to get alerts here the moment a file changes.</li></ul>
+      </div>
+    </section>
+
+    <!-- ================= ABOUT ================= -->
+    <section id="view-about" class="view">
+      <div class="about">
+        <img src="assets/logo.svg" alt="Salvora logo" class="about-logo" />
+        <h1>Salvora <span class="muted" id="aboutVersion"></span></h1>
+        <p>Recover lost files and keep an eye on the ones that matter.</p>
+        <div class="card left">
+          <h3>Credits</h3>
+          <p>File recovery is powered by <b>PhotoRec</b>, Copyright © Christophe Grenier, CGSecurity
+            (<a href="https://www.cgsecurity.org" target="_blank" rel="noreferrer">cgsecurity.org</a>).
+            PhotoRec is free software released under the GNU General Public License, version 2 or later.</p>
+          <p>Salvora is not affiliated with or endorsed by CGSecurity.</p>
+          <h3>License</h3>
+          <p>Salvora is free software: you can redistribute it and/or modify it under the terms of the
+            GNU General Public License as published by the Free Software Foundation, either version 2 of the
+            License, or (at your option) any later version. It comes with ABSOLUTELY NO WARRANTY.
+            The complete source code is available from the publisher.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast" class="toast" hidden></div>
+  <script src="categories.js"></script>
+  <script src="backend.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
