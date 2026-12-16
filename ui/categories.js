@@ -4,8 +4,8 @@
 //   doc  -> doc, xls, ppt (old Office)    zip  -> docx, xlsx, pptx, odt, zip
 //   asf  -> wmv, wma                      txt  -> txt, csv, html, rtf ...
 window.SALVORA_CATEGORIES = [
-  { id: "photos", icon: "🖼", name: "Photos", desc: "JPG, PNG, HEIC, RAW, PSD…",
-    keys: ["jpg", "png", "gif", "bmp", "tif", "psd", "crw", "orf", "raf", "rw2", "mrw", "raw", "ico", "pcx", "exr", "bpg", "mov"] },
+  { id: "photos", icon: "🖼", name: "Photos", desc: "JPG, PNG, WEBP, HEIC, RAW…",
+    keys: ["jpg", "png", "gif", "bmp", "riff", "tif", "psd", "crw", "orf", "raf", "rw2", "mrw", "raw", "ico", "pcx", "exr", "bpg", "mov"] },
   { id: "videos", icon: "🎬", name: "Videos", desc: "MP4, MOV, AVI, MKV, WMV…",
     keys: ["mov", "riff", "mkv", "mpg", "asf", "flv", "m2ts", "ts", "dv", "swf", "rm", "mxf"] },
   { id: "documents", icon: "📄", name: "Documents", desc: "Word, Excel, PowerPoint, PDF, text…",

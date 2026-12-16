@@ -235,9 +235,18 @@ pub fn start_recovery(app: AppHandle, state: State<RecoveryState>, req: Recovery
         .arg("/cmd")
         .arg(&req.device)
         .arg(build_cmd_script(&req))
-        .stdin(Stdio::null())
-        .stdout(Stdio::null())
-        .stderr(Stdio::null());
+        .stdin(Stdio::null());
+    // Keep the engine's own console output: it explains failures such as
+    // "Unable to open file or device".
+    match std::fs::File::create(session_dir.join("engine-output.txt")) {
+        Ok(f) => {
+            let f2 = f.try_clone().map_err(|e| e.to_string())?;
+            cmd.stdout(Stdio::from(f)).stderr(Stdio::from(f2));
+        }
+        Err(_) => {
+            cmd.stdout(Stdio::null()).stderr(Stdio::null());
+        }
+    }
 
     let child = cmd.spawn().map_err(|e| format!("Could not start the recovery engine: {e}"))?;
 
@@ -304,12 +313,22 @@ fn monitor(app: AppHandle, job: Arc<Job>, session_dir: PathBuf, json_path: PathB
                 p.running = false;
                 p.finished = true;
                 p.stopped = *job.stop_requested.lock().unwrap();
-                if !status.success() && !p.stopped && p.files_found == 0 {
-                    p.error = Some(format!(
-                        "The engine stopped (code {:?}). Check that Salvora runs as Administrator and the drive is connected. Details: {}",
-                        status.code(),
-                        session_dir.join("engine.log").display()
-                    ));
+                if !p.stopped && p.files_found == 0 {
+                    let out = std::fs::read_to_string(session_dir.join("engine-output.txt")).unwrap_or_default();
+                    let reason = out
+                        .lines()
+                        .map(|l| l.trim())
+                        .find(|l| l.starts_with("Unable") || l.contains("rror"))
+                        .unwrap_or("")
+                        .to_string();
+                    p.error = Some(if !status.success() {
+                        format!(
+                            "The recovery engine could not read the drive (code {:?}). {} Make sure Salvora runs as Administrator and the drive is connected. Logs: {}",
+                            status.code(), reason, session_dir.display()
+                        )
+                    } else {
+                        "No files were found. Try again with \"Full: whole drive\" and \"Deep scan\", or choose the whole physical disk (turn on Show physical disks).".to_string()
+                    });
                 }
                 if !p.stopped {
                     p.percent = Some(100.0);

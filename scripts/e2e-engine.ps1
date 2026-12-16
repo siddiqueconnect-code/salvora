@@ -27,10 +27,11 @@ Write-Host "Deleted. Remaining: $((Get-ChildItem "${Letter}:\").Count)"
 
 $disk = (Get-Partition -DriveLetter $Letter | Get-Disk).Number
 $script = "options,keep_corrupted_file_no,paranoid,fileopt,everything,disable,jpg,enable,riff,enable,freespace,search"
-$devices = @("\\.\${Letter}:", "\\.\PhysicalDrive$disk")
+$sd = "/dev/sd" + [char](97 + $disk)
+$devices = @("\\.\${Letter}:", "\\.\PhysicalDrive$disk", $sd, "${sd}1")
 $results = @()
 foreach ($dev in $devices) {
-  $name = ($dev -replace '[\\\.:]', '')
+  $name = ($dev -replace '[\\\.:/]', '')
   $out = "$work\out-$name"
   New-Item -ItemType Directory -Force $out | Out-Null
   $p = Start-Process -FilePath $engine -ArgumentList @("/log", "/logname", "$out\engine.log", "/d", "$out\recup_dir", "/cmd", $dev, $script) `
@@ -39,7 +40,7 @@ foreach ($dev in $devices) {
   $line = "fs=$Fs device=$dev exit=$($p.ExitCode) recovered=$($files.Count) [$($files.Name -join ', ')]"
   Write-Host $line
   Write-Output "::warning title=engine e2e::$line"
-  if (Test-Path "$out\engine.log") { Get-Content "$out\engine.log" -Tail 15 | ForEach-Object { Write-Host "  log: $_" } }
+  if (Test-Path "$out\engine.log") { Write-Output "::warning title=engine log $dev::$((Get-Content "$out\engine.log" | Select-String -NotMatch '^\s*$' | Select-Object -Last 25) -join ' | ')" }
   else { Write-Output "::warning title=engine e2e::no engine.log for $dev; stdout: $((Get-Content "$out\stdout.txt" -Raw) -replace '\s+',' ')" }
   $results += $files.Count
 }
