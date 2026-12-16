@@ -20,13 +20,24 @@ assign letter=$Letter
 "@ | Set-Content "$work\dp.txt" -Encoding ascii
 diskpart /s "$work\dp.txt" | Out-Null
 Start-Sleep 3
+function Replug {
+  # Like unplugging and plugging the USB back in: forces Windows to write everything.
+  "select vdisk file=$vhd`ndetach vdisk" | Set-Content "$work\dp-off.txt" -Encoding ascii
+  diskpart /s "$work\dp-off.txt" | Out-Null
+  Start-Sleep 2
+  "select vdisk file=$vhd`nattach vdisk" | Set-Content "$work\dp-on.txt" -Encoding ascii
+  diskpart /s "$work\dp-on.txt" | Out-Null
+  Start-Sleep 4
+  if (-not (Get-PSDrive -Name $Letter -ErrorAction SilentlyContinue)) {
+    Get-Partition -DiskNumber (Get-DiskImage -ImagePath $vhd | Get-Disk).Number | Where-Object Type -ne Reserved | Select-Object -First 1 | Set-Partition -NewDriveLetter $Letter
+    Start-Sleep 2
+  }
+}
 Copy-Item "$root\tests\fixtures\*" "${Letter}:\"
-Write-VolumeCache -DriveLetter $Letter
+Replug
 Write-Host "Copied:"; Get-ChildItem "${Letter}:\" | ForEach-Object { Write-Host "  $($_.Name)" }
 Remove-Item "${Letter}:\*" -Force
-# Make sure Windows has written the deletion to the disk before scanning
-Write-VolumeCache -DriveLetter $Letter
-Start-Sleep 5
+Replug
 Write-Host "Deleted. Remaining: $((Get-ChildItem "${Letter}:\").Count)"
 
 $disk = (Get-Partition -DriveLetter $Letter | Get-Disk).Number

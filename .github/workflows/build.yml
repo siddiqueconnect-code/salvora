@@ -29,7 +29,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        fs: [fat32, ntfs]
+        fs: [fat32, exfat, ntfs]
     steps:
       - uses: actions/checkout@v4
       - name: Fetch engine
