@@ -24,6 +24,24 @@ jobs:
         working-directory: src-tauri
         run: cargo test
 
+  engine-e2e:
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        fs: [fat32, exfat, ntfs]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch engine
+        shell: pwsh
+        run: ./scripts/fetch-engine.ps1 -Version 7.2
+      - name: List engine files
+        shell: pwsh
+        run: Get-ChildItem engine | ForEach-Object { Write-Output "::notice title=engine files::$($_.Name) $($_.Length)" }
+      - name: Recover deleted photos from a virtual USB disk
+        shell: pwsh
+        run: ./scripts/e2e-engine.ps1 -Fs ${{ matrix.fs }}
+
   windows:
     needs: test
     runs-on: windows-latest

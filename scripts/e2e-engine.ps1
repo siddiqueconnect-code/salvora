@@ -1,0 +1,48 @@
+# End-to-end test of the recovery engine on a Windows machine (CI runner, admin).
+# Creates a small virtual disk, copies photos, deletes them, then runs the engine
+# with the same arguments Salvora uses and reports how many files came back.
+param([string]$Fs = "fat32", [string]$Letter = "R")
+$ErrorActionPreference = "Continue"
+$root = Split-Path -Parent $PSScriptRoot
+$engine = Join-Path $root "engine\salvora-engine.exe"
+$vhd = "C:\salvora-e2e-$Fs.vhd"
+$work = "C:\salvora-e2e-$Fs"
+Remove-Item -Recurse -Force $work -ErrorAction SilentlyContinue
+New-Item -ItemType Directory $work | Out-Null
+
+@"
+create vdisk file=$vhd maximum=64 type=fixed
+select vdisk file=$vhd
+attach vdisk
+create partition primary
+format fs=$Fs quick label=E2E
+assign letter=$Letter
+"@ | Set-Content "$work\dp.txt" -Encoding ascii
+diskpart /s "$work\dp.txt" | Out-Null
+Start-Sleep 3
+Copy-Item "$root\tests\fixtures\*" "${Letter}:\"
+Write-Host "Copied:"; Get-ChildItem "${Letter}:\" | ForEach-Object { Write-Host "  $($_.Name)" }
+Remove-Item "${Letter}:\*" -Force
+Write-Host "Deleted. Remaining: $((Get-ChildItem "${Letter}:\").Count)"
+
+$disk = (Get-Partition -DriveLetter $Letter | Get-Disk).Number
+$script = "options,keep_corrupted_file_no,paranoid,fileopt,everything,disable,jpg,enable,riff,enable,freespace,search"
+$devices = @("\\.\${Letter}:", "\\.\PhysicalDrive$disk")
+$results = @()
+foreach ($dev in $devices) {
+  $name = ($dev -replace '[\\\.:]', '')
+  $out = "$work\out-$name"
+  New-Item -ItemType Directory -Force $out | Out-Null
+  $p = Start-Process -FilePath $engine -ArgumentList @("/log", "/logname", "$out\engine.log", "/d", "$out\recup_dir", "/cmd", $dev, $script) `
+       -WorkingDirectory $out -NoNewWindow -PassThru -Wait -RedirectStandardOutput "$out\stdout.txt" -RedirectStandardError "$out\stderr.txt"
+  $files = @(Get-ChildItem $out -Recurse -File | Where-Object { $_.Directory.Name -like "recup_dir*" -and $_.Name -ne "report.xml" })
+  $line = "fs=$Fs device=$dev exit=$($p.ExitCode) recovered=$($files.Count) [$($files.Name -join ', ')]"
+  Write-Host $line
+  Write-Output "::warning title=engine e2e::$line"
+  if (Test-Path "$out\engine.log") { Get-Content "$out\engine.log" -Tail 15 | ForEach-Object { Write-Host "  log: $_" } }
+  else { Write-Output "::warning title=engine e2e::no engine.log for $dev; stdout: $((Get-Content "$out\stdout.txt" -Raw) -replace '\s+',' ')" }
+  $results += $files.Count
+}
+"select vdisk file=$vhd`ndetach vdisk" | Set-Content "$work\dp2.txt" -Encoding ascii
+diskpart /s "$work\dp2.txt" | Out-Null
+if (($results | Measure-Object -Maximum).Maximum -lt 2) { Write-Output "::error::engine recovered fewer than 2 files on $Fs"; exit 1 }
